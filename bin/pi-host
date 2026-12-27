@@ -3,7 +3,7 @@
 IMAGE_NAME="pi-agent-light"
 REPOS="$HOME/repos"
 BASE_PATH="$HOME/workspace"
-PI_PATH="$BASE_PATH/pi-agent"
+PI_PATH="$BASE_PATH/pi-agent-light"
 OPT="${OPT:-$BASE_PATH/pi-agent-opt}"
 PI_EXT="${PI_EXT:-$BASE_PATH/pi-agent-ext}"
 VENVLOCAL="${VENVLOCAL:-$HOME/workspace/pi-agent-venv}"
