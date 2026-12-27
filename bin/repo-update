@@ -1,0 +1,65 @@
+#!/bin/bash
+
+SCRIPT_DIR="$(dirname "$(readlink -f "$0")")"
+set -euo pipefail
+OLDDIR=$(pwd)
+
+show_help() {
+  cat <<EOF
+Usage: $0 [OPTIONS]
+
+Options:
+  --help    Show this help message
+  --pull    Pull before running
+EOF
+}
+
+PULL=false
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --help)
+      show_help
+      exit 0
+      ;;
+    --pull)
+      PULL=true
+      shift
+      ;;
+    --)
+      shift
+      break
+      ;;
+    *)
+      echo "Unknown option: $1" >&2
+      show_help >&2
+      exit 1
+      ;;
+  esac
+done
+
+TO_CLONE="/root/.pi/to-clone"
+TO_CLONE_HOST="$SCRIPT_DIR/../to-clone"
+
+shopt -s nullglob
+
+function run_clone() {
+  CLONE_FL="$1"
+  if [[ ${PROXY+x} ]]; then
+    NO_ENTRY=1 WREPOS=1 $SCRIPT_DIR/pi /root/run-cmd.sh srcpool clone /r "$TO_CLONE/$CLONE_FL"
+  else
+    NO_ENTRY=1 WREPOS=1 $SCRIPT_DIR/pi /root/run-cmd-noproxy.sh srcpool clone /r "$TO_CLONE/$CLONE_FL"
+  fi
+}
+
+for tx in $TO_CLONE_HOST/*.txt; do
+  run_clone $(basename "$tx")
+done
+
+if [[ "$PULL" == true ]]; then
+  if [[ ${PROXY+x} ]]; then
+    NO_ENTRY=0 WREPOS=1 $SCRIPT_DIR/pi /root/run-cmd.sh srcpool git-pull /r
+  else
+    NO_ENTRY=0 WREPOS=1 $SCRIPT_DIR/pi /root/run-cmd-noproxy.sh srcpool git-pull /r
+  fi
+fi

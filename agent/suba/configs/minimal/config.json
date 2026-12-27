@@ -1,0 +1,9 @@
+{
+  "defaultProfile": "pi-dev",
+  "autoComplete": true,
+  "childExtensions": ["/root/.pi/agent/extensions/workmux-status.ts"],
+  "activity": {
+    "pollMs": 500,
+    "maxRows": 6
+  }
+}

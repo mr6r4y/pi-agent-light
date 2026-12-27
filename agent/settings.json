@@ -1,0 +1,31 @@
+{
+  "lastChangelogVersion": "1.12.0",
+  "defaultProvider": "openai-codex",
+  "defaultModel": "gpt-6.3-astra",
+  "hideThinkingBlock": false,
+  "defaultThinkingLevel": "xhigh",
+  "httpIdleTimeoutMs": 1800000,
+  "packages": [
+    "npm:pi-md-export",
+    "npm:pi-web-providers",
+    "npm:pi-crawl4ai",
+    "npm:pi-codex-image-gen",
+    "/root/pi-agent-ext/pi-suba"
+  ],
+  "enabledModels": [
+    "openai-codex/gpt-5.6-sol",
+    "openai-codex/gpt-6.1-sol",
+    "openai-codex/gpt-5.6-terra",
+    "openai-codex/gpt-6.1-terra",
+    "openai-codex/gpt-6.2-sol",
+    "openai-codex/gpt-6.2-astra",
+    "openai-codex/gpt-6-luna"
+  ],
+  "transport": "auto",
+  "theme": "dark",
+  "extensions": ["+builtin:mcp"],
+  "defaultTools": ["+codemode"],
+  "defaultProjectTrust": "always",
+  "extensionChangelogVersions": {},
+  "radiusIntroShown": true
+}

@@ -1,0 +1,11 @@
+{
+  "providers": {
+    "commandcode": {
+      "modelOverrides": {
+        "zai-org/GLM-5.3": { "maxTokens": 98304 },
+        "deepseek/deepseek-v4-flash": { "maxTokens": 98304 },
+        "deepseek/deepseek-v4-pro": { "maxTokens": 98304 }
+      }
+    }
+  }
+}

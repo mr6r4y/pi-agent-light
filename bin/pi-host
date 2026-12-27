@@ -1,0 +1,122 @@
+#!/bin/bash
+
+IMAGE_NAME="pi-agent-light"
+REPOS="$HOME/repos"
+BASE_PATH="$HOME/workspace"
+PI_PATH="$BASE_PATH/pi-agent"
+OPT="${OPT:-$BASE_PATH/pi-agent-opt}"
+PI_EXT="${PI_EXT:-$BASE_PATH/pi-agent-ext}"
+VENVLOCAL="${VENVLOCAL:-$HOME/workspace/pi-agent-venv}"
+SSH_LOCAL="${SSH_LOCAL:-$BASE_PATH/pi-agent-ssh}"
+SIDEBAR_ON="${SIDEBAR_ON:-0}"
+
+function set_host_ip() {
+  DOCKER_CONTEXT=$(docker context show)
+  if [[ "$DOCKER_CONTEXT" == "rootless" ]]; then
+    HOST_IP=$(hostname -I | awk '{print $1}')
+  else
+    HOST_IP="127.0.0.1"
+  fi
+}
+
+function launch() {
+  local -a args
+
+  set_host_ip
+
+  args+=(docker run -it --rm )
+  args+=(--network=host)
+  # args+=(-u $(id -u):$(id -g))
+  args+=(-e HOST_IP="$HOST_IP")
+  args+=(-e SIDEBAR_ON="$SIDEBAR_ON")
+  args+=(-v /dev/bus/usb:/dev/bus/usb)
+  # args+=(--privileged)
+
+  # Discover existing GPU nodes on the host and preserve their paths.
+  local dri_node
+  for dri_node in /dev/dri/card[0-9]* /dev/dri/renderD[0-9]*; do
+    [[ -c "$dri_node" ]] || continue
+    args+=(--device="$dri_node:$dri_node:rw")
+  done
+
+  # Discover existing Pulse audio socket
+  local pulse_dir="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/pulse"
+  local pulse_cookie="${PULSE_COOKIE:-${XDG_CONFIG_HOME:-$HOME/.config}/pulse/cookie}"
+
+  if [[ -S "$pulse_dir/native" ]]; then
+    args+=(--mount "type=bind,src=$pulse_dir,dst=/run/host-pulse,readonly")
+    args+=(-e PULSE_SERVER=unix:/run/host-pulse/native)
+
+    if [[ -f "$pulse_cookie" ]]; then
+      args+=(--mount "type=bind,src=$pulse_cookie,dst=/run/host-pulse-cookie,readonly")
+      args+=(-e PULSE_COOKIE=/run/host-pulse-cookie)
+    fi
+  else
+    printf 'Warning: host PulseAudio socket missing: %s/native\n' "$pulse_dir" >&2
+  fi
+
+  args+=(--device-cgroup-rule='c 189:* rwm')
+  args+=(--mount "type=bind,src=/sys,dst=/sys,readonly")
+  args+=(--mount "type=bind,source=$PI_PATH,target=/root/.pi,readonly=false")
+  args+=(--mount "type=bind,source=$(pwd),target=/w,readonly=false")
+  # iDevice Libraries use usbmuxd
+  if [ -S /run/usbmuxd ]; then
+    USBMUXD_PROXY_DIR="$HOME/.local/run/usbmuxd-proxy"
+    mkdir -p "$USBMUXD_PROXY_DIR"
+    chmod 755 "$USBMUXD_PROXY_DIR"
+    rm -f "$USBMUXD_PROXY_DIR/socket"
+
+    socat UNIX-LISTEN:"$USBMUXD_PROXY_DIR/socket",fork,mode=0666 UNIX-CONNECT:/run/usbmuxd &
+    USBMUXD_PROXY_PID=$!
+
+    args+=(--mount type=bind,source="$USBMUXD_PROXY_DIR",target=/usbmuxd-proxy)
+    args+=(--env USBMUXD_SOCKET_ADDRESS=UNIX:/usbmuxd-proxy/socket)
+  else
+    USBMUXD_PROXY_PID=0
+  fi
+  args+=(-v "$HOME/.config/gh":/root/.config/gh:ro)
+  args+=(-e DISPLAY="$DISPLAY")
+  args+=(-v "/tmp/.X11-unix:/tmp/.X11-unix:rw")
+  if [[ -n $REPOS ]]; then
+    if [[ -n $WREPOS ]]; then
+      args+=(-v $REPOS:/r:rw)
+    else
+      args+=(-v $REPOS:/r:ro)
+    fi
+  fi
+  if [[ -n "$OPT" && -d "$OPT" ]]; then
+    args+=(-v $OPT:/opt:rw)
+  fi
+  if [[ -n "$PI_EXT" && -d "$PI_EXT" ]]; then
+    args+=(-v $PI_EXT:/pi-agent-ext:rw)
+  fi
+  if [[ -n "$VENVLOCAL", && -d "$VENVLOCAL" ]]; then
+    args+=(-v $VENVLOCAL:/v:rw)
+  fi
+  if [ -d "$SSH_LOCAL" ]; then
+    args+=(-v $SSH_LOCAL:/root/.ssh:rw)
+  fi
+  args+=(-v "$HOME/.Xauthority:/root/.Xauthority:rw")
+  if [[ -n $NO_ENTRY ]]; then
+    args+=(--entrypoint "")
+  fi
+  if [[ -n $NO_TMUX ]]; then
+    args+=(--entrypoint /root/run-notmux.sh)
+  fi
+  args+=($IMAGE_NAME)
+  true
+
+  echo "Executing: " ${args[@]} "$@" >&2
+  "${args[@]}" "$@"
+
+  if [ "$USBMUXD_PROXY_PID" -gt 0 ]; then
+    echo "Killing $USBMUwsplocalwsplocalXD_PROXY_PID" >&2
+    kill "$USBMUXD_PROXY_PID"
+  fi
+}
+
+if docker inspect "$IMAGE_NAME" > /dev/null 2>&1; then
+  launch "$@"
+else
+    echo "Build $IMAGE_NAME image first with docker/build.sh" >&2
+fi

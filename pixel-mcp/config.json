@@ -1,0 +1,6 @@
+{
+  "aseprite_path": "/wsplocal/opt/aseprite/bin/aseprite",
+  "temp_dir": "/tmp/pixel-mcp",
+  "timeout": 30,
+  "log_level": "info"
+}

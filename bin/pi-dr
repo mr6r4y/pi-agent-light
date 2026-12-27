@@ -1,0 +1,10 @@
+#!/bin/bash
+
+SCRIPT_DIR="$(dirname "$(readlink -f "$0")")"
+SKILLS_DIR="/root/.pi/agent/skills"
+set -e
+OLDDIR=$(pwd)
+
+APPEND_SYS="$SCRIPT_DIR/../append-sys"
+
+$SCRIPT_DIR/pi --append-system-prompt "$(cat $APPEND_SYS/guide.md $APPEND_SYS/explain-test.md $APPEND_SYS/fs.md $APPEND_SYS/repos.md)" "$@"
